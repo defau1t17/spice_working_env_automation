@@ -1,0 +1,38 @@
+- name: Create dependency direcory
+  file:
+    path: "{{ dependency_directory }}" 
+    state: directory
+
+- name: Download openwaf
+  ansible.builtin.get_url:
+    url: "{{ openwaf_download_link }}"
+    dest: "{{ dependency_directory }}/openwaf.tar.gz"
+
+- name: Extract openwaf from archive
+  ansible.builtin.unarchive:
+    src: "{{ dependency_directory }}/openwaf.tar.gz"
+    dest: "{{ dependency_directory }}/"
+    remote_src: true
+
+- name: Clone repository with VA models
+  git:
+    repo: 'https://github.com/dwarning/VA-Models.git'
+    version: main
+    dest: "{{ dependency_directory }}/models"
+
+- name: Copy directories
+  copy:
+    src: "{{ dependency_directory }}/models/{{ item }}"
+    dest: "{{ dependency_directory }}/{{ item }}"
+    remote_src: true
+  loop: 
+    - code
+    - examples
+
+- name: Clean up
+  file:
+    path: "{{ item }}"
+    state: absent
+  loop: 
+    - "{{ dependency_directory }}/models"
+    - "{{ dependency_directory }}/openwaf.tar.gz"

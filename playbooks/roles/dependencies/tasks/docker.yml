@@ -1,0 +1,86 @@
+- name: Install required packages for APT [Debian/Ubuntu]
+  ansible.builtin.apt:
+    name:
+      - ca-certificates
+      - curl
+    update_cache: yes
+  when: ansible_distribution == 'Debian' or ansible_distribution == 'Ubuntu'
+
+- name: Create keyrings directory [Debian/Ubuntu]
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: '0755'
+  when: ansible_distribution == 'Debian' or ansible_distribution == 'Ubuntu'
+
+- name: Download Docker GPG key [Ubuntu]
+  ansible.builtin.get_url:
+    url: https://download.docker.com/linux/ubuntu/gpg
+    dest: /etc/apt/keyrings/docker.asc
+    mode: '0644'
+  when: ansible_distribution == 'Ubuntu'
+
+- name: Download Docker GPG key [Debian]
+  ansible.builtin.get_url:
+    url: https://download.docker.com/linux/debian/gpg
+    dest: /etc/apt/keyrings/docker.asc
+    mode: '0644'
+  when: ansible_distribution == 'Debian'
+
+- name: Add Docker repository [Ubuntu]
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/docker.sources
+    content: |
+      Types: deb
+      URIs: https://download.docker.com/linux/ubuntu
+      Suites: {{ ansible_distribution_release }}
+      Components: stable
+      Architectures: {{ ansible_architecture | replace('x86_64', 'amd64') | replace('aarch64', 'arm64') }}
+      Signed-By: /etc/apt/keyrings/docker.asc
+  when: ansible_distribution == 'Ubuntu'
+
+- name: Add Docker repository [Debian]
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/docker.sources
+    content: |
+      Types: deb
+      URIs: https://download.docker.com/linux/debian
+      Suites: {{ ansible_distribution_release }}
+      Components: stable
+      Architectures: {{ ansible_architecture | replace('x86_64', 'amd64') | replace('aarch64', 'arm64') }}
+      Signed-By: /etc/apt/keyrings/docker.asc
+  when: ansible_distribution == 'Debian'
+
+- name: Install required packages[RHEL]
+  package:
+    name: 
+      - dnf-plugins-core
+    state: present
+  when: ansible_distribution == 'RedHat ' or ansible_distribution == 'CentOS'  or ansible_distribution == 'Fedora'  or ansible_distribution == 'AlmaLinux' 
+
+- name: Add Docker repository[RHEL/Fedora/CentOS/AlmaLinux]
+  ansible.builtin.yum_repository:
+    name: docker
+    baseurl: https://download.docker.com/linux/centos/docker-ce.repo
+    gpgcheck: yes
+  when: ansible_distribution == 'RedHat ' or ansible_distribution == 'CentOS'  or ansible_distribution == 'Fedora'  or ansible_distribution == 'AlmaLinux' 
+
+- name: Force update of APT repository cache
+  ansible.builtin.apt:
+    update_cache: yes
+
+- name: Install docker
+  package:
+    name:
+      - docker-ce
+      - docker-ce-cli
+      - containerd.io 
+      - docker-buildx-plugin 
+      - docker-compose-plugin
+    state: present
+
+- name: Start up docker service
+  service:
+    name: docker
+    state: started
+    enabled: true

@@ -1,0 +1,98 @@
+- name: Check if user exists in WSL
+  ansible.windows.win_shell: |
+    wsl -d {{ wsl_distro }} -u root -- bash -c "id -u {{ wsl_user }} 2>/dev/null && echo 'EXISTS' || echo 'NOT_EXISTS'"
+  register: automation_user_check
+  ignore_errors: yes
+
+- name: Set user existence fact
+  set_fact:
+    automation_user_exists: "{{ automation_user_check.stdout_lines | last == 'EXISTS' }}"
+
+- name: Verify credential file exists
+  ansible.windows.win_stat:
+    path: "{{ wsl_credentials_file }}"
+  register: creds_file_stat
+  when: automation_user_exists == true
+
+- name: Set fact if file exists
+  set_fact:
+    win_creds_file_exists: "{{ creds_file_stat.stat.exists }}"
+  when: automation_user_exists == true
+
+- name: Retrieve password from file
+  ansible.windows.slurp:
+    src: "{{ wsl_credentials_file }}"
+  register: cred_file_content
+  when: automation_user_exists == true and win_creds_file_exists == true
+
+- name: Set up WSL password
+  set_fact:
+    wsl_password: "{{ encoded_json_content.password  }}"
+  vars:
+    encoded_json_content: "{{ cred_file_content['content'] | b64decode | from_json  }}"
+  when: automation_user_exists == true and win_creds_file_exists == true
+
+- name: Generate random password for new user
+  set_fact:
+    wsl_password: "{{ lookup('password', '/dev/null length=10 chars=ascii_letters,digits,punctuation') }}"
+  when: automation_user_exists == false
+  
+- name: Set up private credential file content
+  set_fact:
+    cred_file_object:
+      username: "{{ wsl_user }}"
+      password: "{{ wsl_password }}"
+      distro: "{{ wsl_distro }}"
+      created: "{{ ansible_date_time.iso8601 }}"
+  when: automation_user_exists == false
+
+- name: Save credentials file
+  ansible.windows.win_copy:
+    content: "{{ cred_file_object | tojson }}"
+    dest: "{{ wsl_credentials_file }}"
+  register: hidden_file
+  when: automation_user_exists == false
+ 
+- name: Hidden credentials file 
+  ansible.windows.win_command: |
+    attrib +h "{{ wsl_credentials_file }}"
+
+- name: Save credentials on Desktop
+  copy:
+    content: |
+      ===================================
+      WSL CREDENTIALS - DESKTOP COPY
+      ===================================
+      Host: {{ inventory_hostname }}
+      User: {{ wsl_user }}
+      Password: {{ wsl_password }}
+      Distribution: {{ wsl_distro }}
+      Created: {{ ansible_date_time.iso8601 }}
+      Description: This is automation account credentials, you may use them to authenticate in WSL, but don't chenge them
+      ===================================
+      SSH Connection:
+      ssh {{ wsl_user }}@<hostip>
+      ===================================
+    dest: "C:\\Users\\{{ ansible_user }}\\Desktop\\wsl_credentials_{{ wsl_distro }}.txt"
+    run_once: true
+  when: automation_user_exists == false
+
+- name: Create user in WSL
+  ansible.windows.win_shell: |
+    wsl -d {{ wsl_distro }} -u root -- bash -c "id -u {{ wsl_user }} &>/dev/null || useradd -G {{ wsl_groups }} {{ wsl_user }} 2> /dev/null"
+  when: automation_user_exists == false
+
+- name: Set password for new user in WSL
+  ansible.windows.win_shell: |
+    wsl -d {{ wsl_distro }} -u root -- bash -c "echo '{{ wsl_user }}:{{ wsl_password }}' | chpasswd"
+  when: automation_user_exists == false
+
+- name: Add user to sudoers with NOPASSWD in WSL
+  ansible.windows.win_shell: |
+    wsl -d {{ wsl_distro }} -u root -- bash -c "echo '{{ wsl_user }} ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/{{ wsl_user }}"
+  when: automation_user_exists == false
+  notify: 
+    - Start up WSL
+
+- name: Run handlers immediately
+  meta: flush_handlers

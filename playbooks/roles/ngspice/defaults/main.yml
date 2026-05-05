@@ -1,0 +1,2 @@
+dependency_directory: "/opt/extract_params"
+openwaf_download_link: "https://openva.fra1.cdn.digitaloceanspaces.com/openvaf_23_5_0_linux_amd64.tar.gz"

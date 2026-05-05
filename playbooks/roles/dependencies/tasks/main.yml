@@ -1,0 +1,13 @@
+- name: Run OS specific tasks
+  include_tasks:
+    file: win/main.yml
+  when: ansible_os_family == "Windows"
+
+- name: Regather facts
+  ansible.builtin.setup:
+
+- name: Install docker
+  include_tasks:
+    file: docker.yml
+    apply:
+      become: true

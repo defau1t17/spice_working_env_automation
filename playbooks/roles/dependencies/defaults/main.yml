@@ -1,0 +1,4 @@
+wsl_distro: Ubuntu-24.04
+wsl_user: "automation"
+wsl_groups: "sudo,adm,cdrom,dip,plugdev,netdev"
+wsl_credentials_file: "C:\\Users\\{{ ansible_user }}\\AppData\\Local\\wsl_credentials_{{ wsl_distro }}.json"

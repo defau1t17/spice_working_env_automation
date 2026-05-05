@@ -1,0 +1,6 @@
+- name: Donwload all required dependencies
+  include_tasks: 
+    file: dependencies.yml
+    apply:
+      become: true
+  

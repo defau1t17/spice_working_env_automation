@@ -1,0 +1,18 @@
+all:
+  hosts:
+    win-sever-slave:
+      ansible_host: 192.168.28.133
+      ansible_port: 5985
+      ansible_user: Slave
+      ansible_connection: winrm
+      ansible_winrm_transport: ntlm
+      ansible_password: testtest
+      ansible_winrm_server_cert_validation: ignore
+    slave-01:
+      ansible_host: 192.168.28.136
+      ansible_user: root
+      ansible_password: testtest
+  children:
+    automation-target:
+      hosts:
+         win-sever-slave:
