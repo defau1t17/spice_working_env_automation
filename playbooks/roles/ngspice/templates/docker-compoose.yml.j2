@@ -1,3 +1,11 @@
 services:
-  extract-params:
-    image:
+  extract-parameters:
+    container_name: extract-parameters
+    image: ghcr.io/defau1t17/spice_working_env_automation:0.0.1
+    volumes:
+      - /opt/extract_params:/app/data
+      - /tmp/.X11-unix:/tmp/.X11-unix
+    environment:
+      DISPLAY: $DISPLAY
+      NO_AT_BRIDGE: 1
+      GTK_MODULES: ""
