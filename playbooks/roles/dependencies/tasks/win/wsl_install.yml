@@ -19,13 +19,68 @@
 - name: Set facts based on check
   set_fact:
     wsl_installed: "{{ wsl_reg_check.stdout | trim | lower }}"
+  
+- name: Enable WSL
+  ansible.windows.win_optional_feature:
+    name: Microsoft-Windows-Subsystem-Linux
+    state: present
+  register: wsl_feature
+  when: wsl_installed  == false
 
-- name: Install wsl without launching it
+- name: Enable VirtualMachinePlatform
+  ansible.windows.win_optional_feature:
+    name: VirtualMachinePlatform
+    state: present
+  register: vm_feature
+  when: wsl_installed  == false
+  become: yes
+  become_method: runas
+  become_user: SYSTEM
+
+- name: Ensure WinRM service is set to auto
+  ansible.windows.win_service:
+    name: WinRM
+    start_mode: auto
+    state: started
+  when: wsl_installed == false 
+  become: yes
+  become_method: runas
+  become_user: SYSTEM
+
+- name: Reboot machine 
+  ansible.windows.win_reboot: 
+    reboot_timeout: 3600 
+  when: wsl_installed == false and vm_feature.changed and wsl_feature.changed
+
+- name: Download WSL kernel
+  ansible.windows.win_get_url:
+    url: "https://github.com/microsoft/WSL/releases/download/{{ wsl_kernel_version }}/wsl.{{ wsl_kernel_version }}.0.x64.msi"
+    dest: C:\\Users\\{{ ansible_user }}\\Downloads\wsl.{{ wsl_kernel_version }}.0.x64.msi
+  when: wsl_installed  == false
+
+- name: Install WSL kernel
+  ansible.windows.win_package:
+    path: C:\\Users\\{{ ansible_user }}\\Downloads\wsl.{{ wsl_kernel_version }}.0.x64.msi
+    state: present
+  when: wsl_installed  == false
+
+- name: Set WSL2 default
   ansible.windows.win_shell: |
-    wsl --install -d {{ wsl_distro }} --no-launch
+    wsl --set-default-version 2
+  when: wsl_installed  == false
+
+- name: Update WSL
+  ansible.windows.win_shell: |
+   wsl --update
   args:
     executable: powershell.exe
-  register: wsl_install
+  when: wsl_installed  == false
+
+- name: Install WSL disto without launching it
+  ansible.windows.win_shell: |
+   wsl.exe --install -d {{ wsl_distro }} --no-launch
+  args:
+    executable: powershell.exe
   when: wsl_installed  == false
 
 - name: Configure WSL mirrored networking
@@ -41,9 +96,8 @@
       instanceIdleTimeout=-1
   when: wsl_installed == false
 
-
-- name: Notify handler to start up WSL
-  ansible.builtin.debug:
-    msg: "Triggering handler to start up WSL"
-  changed_when: true
-  notify: Start up WSL
+- name: Deploy batch script to Windows desktop
+  ansible.windows.win_template:
+    src: run_extract_params_win.bat.j2
+    dest: "C:\\Users\\{{ ansible_user }}\\Desktop\\run_extract_params.bat"
+    encoding: ascii

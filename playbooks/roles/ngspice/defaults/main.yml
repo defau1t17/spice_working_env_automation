@@ -1,2 +1,4 @@
 dependency_directory: "/opt/extract_params"
 openwaf_download_link: "https://openva.fra1.cdn.digitaloceanspaces.com/openvaf_23_5_0_linux_amd64.tar.gz"
+application_image_name: "ghcr.io/defau1t17/spice_working_env_automation"
+application_image_version: "0.0.1"

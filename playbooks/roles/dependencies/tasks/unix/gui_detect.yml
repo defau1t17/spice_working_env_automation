@@ -1,0 +1,15 @@
+- name: Detect GUI presence
+  shell: |
+    if command -v gnome-shell >/dev/null 2>&1; then echo GNOME;
+    elif command -v startxfce4 >/dev/null 2>&1; then echo XFCE;
+    elif command -v startlxqt >/dev/null 2>&1; then echo LXQT;
+    elif command -v startkde >/dev/null 2>&1; then echo KDE;
+    elif systemctl is-active display-manager >/dev/null 2>&1; then echo DM_PRESENT;
+    else echo NO_GUI;
+    fi
+  register: gui_detect
+  changed_when: false
+
+- name: Set GUI existence fact
+  set_fact:
+    gui_exists: "{{ gui_detect.stdout != 'NO_GUI' }}"

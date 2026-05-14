@@ -1,0 +1,29 @@
+- name: Allow passwordless sudo
+  lineinfile:
+    path: "/etc/sudoers.d/{{ ansible_user }}"
+    create: yes
+    line: "{{ ansible_user }} ALL=(ALL) NOPASSWD:ALL"
+    validate: 'visudo -cf %s'
+
+- name: Create directory
+  file:
+    path: "/opt/extract_params"
+    state: directory
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+
+- name: Copy backend script
+  template:
+    src: unix_extract_param.sh.j2
+    dest: /opt/extract_params/run.sh
+    mode: '0740'
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+
+- name: Copy desktop shortcut
+  template:
+    src: unix_exract_params_desktop.j2
+    dest: "/home/{{ ansible_user }}/Desktop/extract_params.desktop"
+    mode: '0755'
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"

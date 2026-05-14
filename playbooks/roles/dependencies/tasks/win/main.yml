@@ -1,8 +1,11 @@
 - name: Install and configure WSL
-  include_tasks: wsl_install.yml
+  include_tasks: 
+    file: wsl_install.yml
 
 - name: Create user in WSL
-  include_tasks: wsl_user.yml
+  include_tasks: 
+    file: wsl_user.yml
 
 - name: Complete WSL installation and update variables
-  include_tasks: wsl_final.yml
+  include_tasks: 
+    file: wsl_final.yml

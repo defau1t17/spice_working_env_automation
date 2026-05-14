@@ -3,9 +3,11 @@ services:
     container_name: extract-parameters
     image: ghcr.io/defau1t17/spice_working_env_automation:0.0.1
     volumes:
-      - /opt/extract_params:/app/data
+      - {{ dependency_directory }}:/app/data
       - /tmp/.X11-unix:/tmp/.X11-unix
     environment:
       DISPLAY: $DISPLAY
+      WAYLAND_DISPLAY: $WAYLAND_DISPLAY            
+      XDG_RUNTIME_DIR: $XDG_RUNTIME_DIR
       NO_AT_BRIDGE: 1
       GTK_MODULES: ""

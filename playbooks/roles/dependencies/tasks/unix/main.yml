@@ -1,0 +1,9 @@
+- name: Run GUI detection tasks
+  include_tasks: gui_detect.yml
+
+- name: Run GUI install tasks [if not present]
+  include_tasks: gui_install.yml
+  when: not gui_exists
+
+- name: Run post config tasks
+  include_tasks: post_config.yml

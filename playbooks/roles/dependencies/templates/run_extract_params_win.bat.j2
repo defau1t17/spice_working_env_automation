@@ -1,0 +1,7 @@
+@echo off
+echo Terminating WSL instance! Do not close this window
+wsl --shutdown && wsl --shutdown --force 
+echo Starting up WSL and application. Wait for it...
+wsl -u {{ wsl_user }} -d {{ wsl_distro }} -- bash -c "cd /opt/extract_params && sudo docker compose up -d"
+echo Application started. Script done
+exit

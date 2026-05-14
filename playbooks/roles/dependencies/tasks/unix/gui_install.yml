@@ -1,0 +1,94 @@
+- name: Install XFCE on Debian/Ubuntu
+  apt:
+    name:
+        - xfce4
+        - xfce4-goodies
+        - lightdm
+        - lightdm-gtk-greeter
+        - dbus-x11
+        - x11-xserver-utils
+        - policykit-1
+        - network-manager-gnome
+        - xfce4-terminal
+        - sudo
+    state: present
+    update_cache: yes
+  when:
+    - not gui_exists
+    - ansible_os_family == "Debian"
+
+- name: Install XFCE on RHEL family
+  dnf:
+    name:
+        - "@Xfce"
+        - lightdm
+        - lightdm-gtk
+        - xorg-x11-server-Xorg
+        - xorg-x11-xauth
+        - NetworkManager
+        - xfce4-terminal
+    state: present
+  when:
+    - not gui_exists
+    - ansible_os_family == "RedHat"
+
+- name: Configure LightDM
+  copy:
+    dest: /etc/lightdm/lightdm.conf
+    content: |
+      [Seat:*]
+      autologin-user={{ ansible_user }}
+      autologin-user-timeout=0
+      user-session=xfce
+      greeter-session=lightdm-gtk-greeter
+  when: not gui_exists
+
+- name: Set default display manager
+  copy:
+    dest: /etc/X11/default-display-manager
+    content: /usr/sbin/lightdm
+  when:
+  - ansible_os_family == "Debian"
+  - not gui_exists
+
+- name: Ensure Desktop directory exists
+  file:
+    path: "/home/{{ ansible_user }}/Desktop"
+    state: directory
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+    mode: '0755'
+
+- name: Create .xsession
+  copy:
+    dest: "/home/{{ ansible_user }}/.xsession"
+    content: |
+      exec startxfce4
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+    mode: '0755'
+
+- name: Create .xinitrc
+  copy:
+    dest: "/home/{{ ansible_user }}/.xinitrc"
+    content: |
+      exec startxfce4
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+    mode: '0755'
+
+- name: Set graphical target
+  command: systemctl set-default graphical.target
+  when: not gui_exists
+
+- name: Enable display manager
+  systemd:
+    name: lightdm
+    enabled: yes
+    state: started
+  when: not gui_exists
+
+- name: Reboot system
+  reboot:
+    reboot_timeout: 3600
+  when: not gui_exists

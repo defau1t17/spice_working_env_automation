@@ -1,5 +1,0 @@
-- name: Start up WSL
-  ansible.windows.win_shell: |
-    wsl
-  args:
-    executable: powershell.exe

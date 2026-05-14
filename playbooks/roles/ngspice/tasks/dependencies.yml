@@ -23,11 +23,28 @@
 - name: Copy directories
   copy:
     src: "{{ dependency_directory }}/models/{{ item }}"
-    dest: "{{ dependency_directory }}/{{ item }}"
+    dest: "{{ dependency_directory }}/"
     remote_src: true
   loop: 
     - code
     - examples
+
+- name: Find all vacode directories
+  ansible.builtin.find:
+    paths: "{{ dependency_directory }}/code"
+    patterns: "vacode*"
+    file_type: directory
+    recurse: yes
+  register: vacode_dirs
+
+- name: Copy openvaf to each vacode directory
+  ansible.builtin.copy:
+    src: "{{ dependency_directory }}/openvaf"
+    dest: "{{ item.path }}/openvaf"
+    mode: '0755'
+    remote_src: true
+  loop: "{{ vacode_dirs.files }}"
+  when: vacode_dirs.files | length > 0
 
 - name: Clean up
   file:

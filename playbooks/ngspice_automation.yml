@@ -1,7 +1,6 @@
 - name: Ngspice working environment automation
   hosts: automation-target
   gather_facts: true
-  # become: true
   roles:
     - dependencies
     - ngspice

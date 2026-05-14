@@ -79,7 +79,7 @@
 
 - name: Create user in WSL
   ansible.windows.win_shell: |
-    wsl -d {{ wsl_distro }} -u root -- bash -c "id -u {{ wsl_user }} &>/dev/null || useradd -G {{ wsl_groups }} {{ wsl_user }} 2> /dev/null"
+    wsl -d {{ wsl_distro }} -u root -- bash -c "id -u {{ wsl_user }} &>/dev/null || useradd -G {{ wsl_groups }} -m {{ wsl_user }} 2> /dev/null"
   when: automation_user_exists == false
 
 - name: Set password for new user in WSL
@@ -91,8 +91,9 @@
   ansible.windows.win_shell: |
     wsl -d {{ wsl_distro }} -u root -- bash -c "echo '{{ wsl_user }} ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/{{ wsl_user }}"
   when: automation_user_exists == false
-  notify: 
-    - Start up WSL
 
-- name: Run handlers immediately
-  meta: flush_handlers
+- name: Set up default user
+  ansible.windows.win_shell: |
+    wsl --manage {{ wsl_distro }} --set-default-user "{{ wsl_user }}"
+  args:
+    executable: powershell.exe

@@ -3,4 +3,9 @@
     file: dependencies.yml
     apply:
       become: true
-  
+
+- name: Start up application
+  include_tasks: 
+    file: application.yml
+    apply:
+      become: true

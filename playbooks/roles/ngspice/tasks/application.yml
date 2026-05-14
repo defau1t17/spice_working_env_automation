@@ -1,0 +1,15 @@
+- name: Start up docker service
+  service:
+    name: docker
+    state: started
+    enabled: true
+
+- name: Copy docker compose template
+  ansible.builtin.template:
+    src: "docker-compoose.yml.j2"
+    dest: "{{ dependency_directory }}/docker-compose.yml"
+    owner: "{{ ansible_user }}"
+    mode: '0640'
+
+- name: Pull image
+  shell: "sudo docker pull {{ application_image_name }}:{{ application_image_version }}"
