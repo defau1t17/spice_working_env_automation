@@ -3,6 +3,11 @@
     path: "{{ dependency_directory }}" 
     state: directory
 
+- name: Download git
+  package:
+    name: git 
+    state: present
+
 - name: Download openwaf
   ansible.builtin.get_url:
     url: "{{ openwaf_download_link }}"

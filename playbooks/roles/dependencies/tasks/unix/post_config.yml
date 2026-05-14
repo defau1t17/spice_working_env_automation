@@ -20,10 +20,36 @@
     owner: "{{ ansible_user }}"
     group: "{{ ansible_user }}"
 
+- name: Ensure applications directory exists
+  file:
+    path: "/home/{{ ansible_user }}/.local/share/applications"
+    state: directory
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+    mode: '0755'
+
 - name: Copy desktop shortcut
   template:
     src: unix_exract_params_desktop.j2
-    dest: "/home/{{ ansible_user }}/Desktop/extract_params.desktop"
+    dest: "/home/{{ ansible_user }}/.local/share/applications/extract_params.desktop"
     mode: '0755'
     owner: "{{ ansible_user }}"
     group: "{{ ansible_user }}"
+
+- name: Download X [RHEL]
+  package:
+    name: xhost
+    state: present
+  when: ansible_os_family == "RedHat" and ansible_distribution_version >= "10"
+
+- name: Download X [RHEL]
+  package:
+    name: xorg-x11-server-utils
+    state: present
+  when: ansible_os_family == "RedHat" and ansible_distribution_version < "10"
+
+- name: Download X [RHEL]
+  package:
+    name: x11-xserver-utils
+    state: present
+  when: ansible_os_family == "Debian"

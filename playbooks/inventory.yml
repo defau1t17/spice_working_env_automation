@@ -8,19 +8,32 @@ all:
       ansible_winrm_transport: ntlm
       ansible_password: "test"
       ansible_winrm_server_cert_validation: ignore
-    slave-01:
+    slave-no-gui-ubuntu:
       ansible_host: 192.168.28.137
       ansible_user: slave-01
       ansible_password: test
       ansible_become_password: test
-    slave-02:
+    slave-gui-ubuntu:
       ansible_host: 192.168.28.132
+      ansible_user: test
+      ansible_password: test
+      ansible_become_password: test
+    slave-no-gui-rocky:
+      ansible_host: 192.168.28.143
+      ansible_user: test
+      ansible_password: test
+      ansible_become_password: test
+    slave-no-gui-alma:
+      ansible_host: 192.168.28.142
       ansible_user: test
       ansible_password: test
       ansible_become_password: test
   children:
     automation-target:
       hosts:
-        win-sever-slave:
-        # slave-02:
-        # slave-01:
+        # win-sever-slave:
+        # slave-gui-ubuntu:
+        slave-no-gui-ubuntu:
+        # slave-no-gui-rocky:
+        # slave-no-gui-alma:
+

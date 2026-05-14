@@ -4,14 +4,14 @@
       - ca-certificates
       - curl
     update_cache: yes
-  when: ansible_distribution == 'Debian' or ansible_distribution == 'Ubuntu'
+  when: ansible_os_family == "Debian"
 
 - name: Create keyrings directory [Debian/Ubuntu]
   ansible.builtin.file:
     path: /etc/apt/keyrings
     state: directory
     mode: '0755'
-  when: ansible_distribution == 'Debian' or ansible_distribution == 'Ubuntu'
+  when: ansible_os_family == "Debian"
 
 - name: Download Docker GPG key [Ubuntu]
   ansible.builtin.get_url:
@@ -56,18 +56,16 @@
     name: 
       - dnf-plugins-core
     state: present
-  when: ansible_distribution == 'RedHat ' or ansible_distribution == 'CentOS'  or ansible_distribution == 'Fedora'  or ansible_distribution == 'AlmaLinux' 
+  when: ansible_os_family == "RedHat"
 
-- name: Add Docker repository[RHEL/Fedora/CentOS/AlmaLinux]
-  ansible.builtin.yum_repository:
-    name: docker
-    baseurl: https://download.docker.com/linux/centos/docker-ce.repo
-    gpgcheck: yes
-  when: ansible_distribution == 'RedHat ' or ansible_distribution == 'CentOS'  or ansible_distribution == 'Fedora'  or ansible_distribution == 'AlmaLinux' 
+- name: Add Docker repository[RHEL]
+  command: dnf config-manager --add-repo https://download.docker.com/linux/rhel/docker-ce.repo
+  when: ansible_os_family == "RedHat"
 
 - name: Force update of APT repository cache
   ansible.builtin.apt:
     update_cache: yes
+  when: ansible_os_family == "Debian"
 
 - name: Install docker
   package:
